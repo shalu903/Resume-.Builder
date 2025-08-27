@@ -1,0 +1,622 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Digital Resume Builder</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #333333;
+      --muted: #666666;
+      --border: #dddddd;
+      --heading: #2c3e50;
+      --shadow: 0 4px 12px rgba(0,0,0,.08);
+      --radius: 12px;
+      --gap: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Builder (left) */
+    .builder {
+      padding: 20px;
+      background: #fafafa;
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .builder h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      color: var(--heading);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="url"], textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      background: white;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--card); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; box-shadow: var(--shadow);
+    }
+    .btn.primary { background: #2c3e50; color: white; border-color: #2c3e50; }
+    .btn.ghost { background: transparent; }
+    .btn + .btn { margin-left: 8px; }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Resume (right) — matches the earlier template */
+    .stage {
+      padding: 32px;
+      display: grid; place-items: start center;
+    }
+    .resume {
+      width: 900px; max-width: 100%;
+      background: white;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 30px;
+    }
+    header.resume-head { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: center; margin-bottom: 30px; }
+    .avatar {
+      width: 120px; height: 120px; border-radius: 50%; overflow: hidden; border: 2px solid var(--border); box-shadow: var(--shadow); background: #eee; display: grid; place-items: center; font-size: 12px; color: #999;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    header.resume-head h1 { font-size: 2.4em; margin: 0 0 6px 0; color: #333; }
+    header.resume-head p { margin: 0; color: #666; font-size: 1.05em; }
+
+    hr.sep { border: 0; height: 1px; background: var(--border); margin: 20px 0; }
+    section { margin-bottom: 20px; }
+    h2.section-title { color: var(--heading); border-bottom: 2px solid var(--border); padding-bottom: 6px; margin: 0 0 14px 0; font-size: 1.3em; }
+
+    .subitem { margin-bottom: 14px; }
+    .subitem h3 { margin: 0; color: #444; font-size: 1.15em; }
+    .subitem span.meta { color: #777; font-size: .92em; }
+    ul { padding-left: 20px; margin: 8px 0 0 0; }
+
+    footer.resume-foot { text-align: center; font-size: .85em; color: #777; margin-top: 28px; }
+
+    /* Analytics panel */
+    .analytics {
+      position: fixed; right: 20px; bottom: 20px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+      padding: 14px; width: 340px; max-width: calc(100vw - 40px);
+    }
+    .analytics h3 { margin: 0 0 8px 0; font-size: 16px; color: var(--heading); }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .metric { background: #fafafa; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .metric .label { font-size: 11px; color: var(--muted); }
+    .metric .value { font-weight: 700; font-size: 18px; }
+    .analytics .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    /* Print mode */
+    @media print {
+      .app { display: block; }
+      .builder, .analytics { display: none !important; }
+      body { background: white; }
+      .resume { box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- BUILDER COLUMN -->
+    <aside class="builder">
+      <div class="card">
+        <h2>Profile</h2>
+        <div class="row">
+          <div>
+            <label for="firstName">First name</label>
+            <input id="firstName" type="text" placeholder="shalu" />
+          </div>
+          <div>
+            <label for="lastName">Last name</label>
+            <input id="lastName" type="text" placeholder="kumari" />
+          </div>
+        </div>
+        <label for="title">Professional title</label>
+        <input id="title" type="text" placeholder="Senior Software Engineer" />
+        <div class="row">
+          <div>
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="shalu@gmail.com" />
+          </div>
+          <div>
+            <label for="phone">Phone</label>
+            <input id="phone" type="tel" placeholder="+91........." />
+          </div>
+        </div>
+        <label for="linkedin">LinkedIn URL</label>
+        <input id="linkedin" type="url" placeholder="https://linkedin.com/in/shalu" />
+        <label for="summary">Professional summary</label>
+        <textarea id="summary" placeholder="Brief, high-impact summary..."></textarea>
+        <label for="avatarInput">Profile image</label>
+        <input id="avatarInput" type="file" accept="image/*" />
+      </div>
+
+      <div class="card">
+        <h2>Experience</h2>
+        <div id="expList"></div>
+        <button class="btn" id="addExp">+ Add role</button>
+      </div>
+
+      <div class="card">
+        <h2>Education</h2>
+        <div id="eduList"></div>
+        <button class="btn" id="addEdu">+ Add school</button>
+      </div>
+
+      <div class="card">
+        <h2>Skills</h2>
+        <textarea id="skills" placeholder="Comma-separated skills e.g., JavaScript, Python, React, AWS"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>Controls</h2>
+        <div class="toolbar">
+          <button class="btn primary" id="printBtn">Print / Save PDF</button>
+          <button class="btn" id="exportBtn">Export JSON</button>
+          <button class="btn" id="importBtn">Import JSON</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="card" style="font-size:12px; color:#555;">
+        <strong>Tip:</strong> Your data autosaves to this browser. Use <em>Export JSON</em> to move it to another device.
+      </div>
+    </aside>
+
+    <!-- PREVIEW COLUMN -->
+    <main class="stage">
+      <article class="resume" id="resume">
+        <header class="resume-head">
+          <div class="avatar" id="avatar">
+            <span>Upload photo</span>
+          </div>
+          <div>
+            <h1 id="nameOut">Shalu kumari</h1>
+            <p id="contactOut">Email: shalu@gmail.com | Phone: 91+ | LinkedIn: linkedin.com/in/shalu</p>
+          </div>
+        </header>
+
+        <section id="summarySec">
+          <h2 class="section-title">Professional Summary</h2>
+          <p id="summaryOut">Results-driven software engineer with 5+ years of experience in full-stack development, creating scalable web applications, and leading cross-functional teams to deliver high-quality products.</p>
+        </section>
+
+        <section id="expSec">
+          <h2 class="section-title">Work Experience</h2>
+          <div id="expOut"></div>
+        </section>
+
+        <section id="eduSec">
+          <h2 class="section-title">Education</h2>
+          <div id="eduOut"></div>
+        </section>
+
+        <section id="skillsSec">
+          <h2 class="section-title">Skills</h2>
+          <ul id="skillsOut"></ul>
+        </section>
+
+        <footer class="resume-foot">© <span id="yearOut"></span> <span id="nameFoot">Shalu Kumari</span> — All Rights Reserved</footer>
+      </article>
+    </main>
+  </div>
+
+  <!-- Analytics Widget -->
+  <aside class="analytics" id="analytics">
+    <h3>Resume Analytics</h3>
+    <div class="metrics">
+      <div class="metric"><div class="label">Time on page</div><div class="value" id="timeOnPage">0s</div></div>
+      <div class="metric"><div class="label">Total edits</div><div class="value" id="totalEdits">0</div></div>
+      <div class="metric"><div class="label">Downloads</div><div class="value" id="downloads">0</div></div>
+      <div class="metric"><div class="label">Completeness</div><div class="value" id="complete">0%</div></div>
+    </div>
+    <canvas id="chart" height="140"></canvas>
+    <div class="actions">
+      <button class="btn" id="toggleAnalytics">Hide</button>
+      <button class="btn" id="exportEvents">Export Events CSV</button>
+      <button class="btn ghost" id="clearAnalytics">Clear</button>
+    </div>
+  </aside>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // ---------------------- State & Storage ----------------------
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    const DEFAULT = {
+      profile: {
+        firstName: 'shalu', lastName: 'kumari', title: 'Senior Software Engineer',
+        email: 'shalu@gmail.com', phone: '+91.......',
+        linkedin: 'https://linkedin.com/in/shalu',
+        summary: 'Results-driven software engineer with 5+ years of experience in full-stack development, creating scalable web applications, and leading cross-functional teams to deliver high-quality products.',
+        avatar: ''
+      },
+      experience: [
+        { role: 'Senior Software Engineer', company: 'ABC Tech', start: '2020', end: 'Present', bullets: [
+          'Designed and implemented RESTful APIs serving over 1M monthly users.',
+          'Led a team of 4 engineers to deliver projects 20% ahead of schedule.',
+          'Optimized backend performance, reducing server costs by 15%.'
+        ]},
+        { role: 'Software Developer', company: 'XYZ Solutions', start: '2017', end: '2020', bullets: [
+          'Developed responsive front-end interfaces with React.js.',
+          'Collaborated with UX designers to improve user experience.',
+          'Maintained and updated legacy code for improved stability.'
+        ]}
+      ],
+      education: [
+        { degree: 'B.Sc. in Computer Science', school: 'University of Somewhere', start: '2013', end: '2017' }
+      ],
+      skills: 'JavaScript, Python, Java, React, Node.js, Django, MySQL, MongoDB, Git, Docker, AWS'
+    };
+
+    const STORE_KEY = 'resume_builder_v1';
+    const ANALYTICS_KEY = 'resume_analytics_v1';
+
+    let state = loadState();
+    let analytics = loadAnalytics();
+
+    function loadState() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || structuredClone(DEFAULT); }
+      catch { return structuredClone(DEFAULT); }
+    }
+    function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+    function loadAnalytics() {
+      try { return JSON.parse(localStorage.getItem(ANALYTICS_KEY)) || { start: Date.now(), events: [], downloads: 0, edits: 0, hidden: false }; }
+      catch { return { start: Date.now(), events: [], downloads: 0, edits: 0, hidden: false }; }
+    }
+    function saveAnalytics() { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(analytics)); }
+    function track(type, data={}) { analytics.events.push({ t: Date.now(), type, ...data }); saveAnalytics(); updateAnalyticsUI(); }
+
+    // ---------------------- Builder Rendering ----------------------
+    function renderBuilder() {
+      $('#firstName').value = state.profile.firstName;
+      $('#lastName').value = state.profile.lastName;
+      $('#title').value = state.profile.title;
+      $('#email').value = state.profile.email;
+      $('#phone').value = state.profile.phone;
+      $('#linkedin').value = state.profile.linkedin;
+      $('#summary').value = state.profile.summary;
+      $('#skills').value = state.skills;
+      renderList('exp', state.experience, renderExpItem);
+      renderList('edu', state.education, renderEduItem);
+    }
+
+    function renderList(prefix, arr, itemRenderer) {
+      const root = document.getElementById(prefix + 'List');
+      root.innerHTML = '';
+      arr.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = itemRenderer(item, idx);
+        root.appendChild(el);
+      });
+    }
+
+    function renderExpItem(item, i) {
+      return `
+        <div class="row">
+          <div><label>Role</label><input data-bind="experience.${i}.role" type="text" value="${escapeHtml(item.role)}"></div>
+          <div><label>Company</label><input data-bind="experience.${i}.company" type="text" value="${escapeHtml(item.company)}"></div>
+        </div>
+        <div class="row">
+          <div><label>Start</label><input data-bind="experience.${i}.start" type="text" value="${escapeHtml(item.start)}"></div>
+          <div><label>End</label><input data-bind="experience.${i}.end" type="text" value="${escapeHtml(item.end)}"></div>
+        </div>
+        <label>Bullets (one per line)</label>
+        <textarea data-bind="experience.${i}.bullets">${escapeHtml(item.bullets.join('\n'))}</textarea>
+        <div class="toolbar">
+          <button class="btn ghost" data-action="moveUp" data-index="${i}" data-collection="experience">▲</button>
+          <button class="btn ghost" data-action="moveDown" data-index="${i}" data-collection="experience">▼</button>
+          <button class="btn" data-action="remove" data-index="${i}" data-collection="experience">Remove</button>
+        </div>
+      `;
+    }
+
+    function renderEduItem(item, i) {
+      return `
+        <label>Degree</label><input data-bind="education.${i}.degree" type="text" value="${escapeHtml(item.degree)}">
+        <label>School</label><input data-bind="education.${i}.school" type="text" value="${escapeHtml(item.school)}">
+        <div class="row">
+          <div><label>Start</label><input data-bind="education.${i}.start" type="text" value="${escapeHtml(item.start)}"></div>
+          <div><label>End</label><input data-bind="education.${i}.end" type="text" value="${escapeHtml(item.end)}"></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn ghost" data-action="moveUp" data-index="${i}" data-collection="education">▲</button>
+          <button class="btn ghost" data-action="moveDown" data-index="${i}" data-collection="education">▼</button>
+          <button class="btn" data-action="remove" data-index="${i}" data-collection="education">Remove</button>
+        </div>
+      `;
+    }
+
+    function escapeHtml(s='') { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+
+    // ---------------------- Preview Rendering ----------------------
+    function renderPreview() {
+      const p = state.profile;
+      $('#nameOut').textContent = `${p.firstName || ''} ${p.lastName || ''}`.trim() || '—';
+      $('#nameFoot').textContent = $('#nameOut').textContent;
+      $('#contactOut').textContent = `Email: ${p.email || '—'} | Phone: ${p.phone || '—'} | LinkedIn: ${(p.linkedin || '').replace(/^https?:\/\//,'') || '—'}`;
+      $('#summaryOut').textContent = p.summary || '—';
+
+      // Avatar
+      const avatar = $('#avatar');
+      avatar.innerHTML = '';
+      if (p.avatar) {
+        const img = document.createElement('img');
+        img.src = p.avatar; img.alt = 'Profile photo';
+        avatar.appendChild(img);
+      } else {
+        const span = document.createElement('span'); span.textContent = 'Upload photo'; avatar.appendChild(span);
+      }
+
+      // Experience
+      const expOut = $('#expOut');
+      expOut.innerHTML = '';
+      state.experience.forEach(e => {
+        const wrap = document.createElement('div');
+        wrap.className = 'subitem';
+        wrap.innerHTML = `<h3>${escapeHtml(e.role)} <span class="meta">— ${escapeHtml(e.company)}, ${escapeHtml(e.start)} - ${escapeHtml(e.end)}</span></h3>`;
+        const ul = document.createElement('ul');
+        (e.bullets || []).forEach(b => { const li = document.createElement('li'); li.textContent = b; ul.appendChild(li); });
+        wrap.appendChild(ul);
+        expOut.appendChild(wrap);
+      });
+
+      // Education
+      const eduOut = $('#eduOut');
+      eduOut.innerHTML = '';
+      state.education.forEach(ed => {
+        const wrap = document.createElement('div');
+        wrap.className = 'subitem';
+        wrap.innerHTML = `<h3>${escapeHtml(ed.degree)} <span class="meta">— ${escapeHtml(ed.school)}, ${escapeHtml(ed.start)} - ${escapeHtml(ed.end)}</span></h3>`;
+        eduOut.appendChild(wrap);
+      });
+
+      // Skills
+      const skills = (state.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+      const skillsOut = $('#skillsOut');
+      skillsOut.innerHTML = '';
+      skills.forEach(s => { const li = document.createElement('li'); li.textContent = s; skillsOut.appendChild(li); });
+
+      // Footer year
+      $('#yearOut').textContent = new Date().getFullYear();
+
+      updateCompleteness();
+    }
+
+    // ---------------------- Bindings & Events ----------------------
+    function bindInputs() {
+      // Profile inputs
+      ['firstName','lastName','title','email','phone','linkedin','summary'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          state.profile[id] = el.value; saveState(); renderPreview();
+          analytics.edits++; track('edit', { field: id });
+        });
+      });
+      $('#skills').addEventListener('input', () => {
+        state.skills = $('#skills').value; saveState(); renderPreview();
+        analytics.edits++; track('edit', { field: 'skills' });
+      });
+
+      // Avatar upload
+      $('#avatarInput').addEventListener('change', (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { state.profile.avatar = reader.result; saveState(); renderPreview(); track('avatar_upload'); };
+        reader.readAsDataURL(file);
+      });
+
+      // Dynamic list edits (delegated)
+      document.body.addEventListener('input', (e) => {
+        const bind = e.target.getAttribute('data-bind');
+        if (!bind) return;
+        const path = bind.split('.');
+        // Handle bullets specially
+        if (path.at(-1) === 'bullets') {
+          const [coll, idx] = [path[0], parseInt(path[1])];
+          state[coll][idx].bullets = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+        } else {
+          setDeep(state, path, e.target.value);
+        }
+        saveState(); renderPreview(); analytics.edits++; track('edit', { field: bind });
+      });
+
+      document.body.addEventListener('click', (e) => {
+        const action = e.target.getAttribute('data-action');
+        if (!action) return;
+        const idx = parseInt(e.target.getAttribute('data-index'));
+        const coll = e.target.getAttribute('data-collection');
+        if (action === 'remove') { state[coll].splice(idx,1); }
+        if (action === 'moveUp' && idx>0) { const t=state[coll][idx]; state[coll][idx]=state[coll][idx-1]; state[coll][idx-1]=t; }
+        if (action === 'moveDown' && idx<state[coll].length-1) { const t=state[coll][idx]; state[coll][idx]=state[coll][idx+1]; state[coll][idx+1]=t; }
+        saveState(); renderBuilder(); renderPreview(); track('reorder_or_remove', { coll, idx, action });
+      });
+
+      // Adders
+      $('#addExp').addEventListener('click', () => {
+        state.experience.push({ role: 'New Role', company: 'Company', start: 'Year', end: 'Year', bullets: ['Achievement'] });
+        saveState(); renderBuilder(); renderPreview(); track('add', { coll: 'experience' });
+      });
+      $('#addEdu').addEventListener('click', () => {
+        state.education.push({ degree: 'Degree', school: 'School', start: 'Year', end: 'Year' });
+        saveState(); renderBuilder(); renderPreview(); track('add', { coll: 'education' });
+      });
+
+      // Controls
+      $('#printBtn').addEventListener('click', () => { window.print(); analytics.downloads++; saveAnalytics(); updateAnalyticsUI(); track('download_pdf'); });
+      $('#exportBtn').addEventListener('click', () => {
+        downloadFile('resume-data.json', JSON.stringify(state, null, 2)); track('export_json');
+      });
+      $('#importBtn').addEventListener('click', async () => {
+        const file = await pickFile(['.json']); if (!file) return;
+        const text = await file.text();
+        try { state = JSON.parse(text); saveState(); renderBuilder(); renderPreview(); track('import_json'); }
+        catch { alert('Invalid JSON file'); }
+      });
+      $('#resetBtn').addEventListener('click', () => {
+        if (!confirm('Reset all data to defaults?')) return;
+        state = structuredClone(DEFAULT); saveState(); renderBuilder(); renderPreview();
+        analytics = { start: Date.now(), events: [], downloads: 0, edits: 0, hidden: analytics.hidden }; saveAnalytics(); updateAnalyticsUI();
+        track('reset');
+      });
+
+      // Analytics controls
+      $('#toggleAnalytics').addEventListener('click', () => {
+        analytics.hidden = !analytics.hidden; saveAnalytics(); updateAnalyticsUI();
+      });
+      $('#exportEvents').addEventListener('click', () => {
+        const csv = eventsToCSV(analytics.events);
+        downloadFile('resume-events.csv', csv);
+      });
+      $('#clearAnalytics').addEventListener('click', () => {
+        if (confirm('Clear analytics events?')) { analytics.events = []; analytics.edits = 0; analytics.downloads = 0; saveAnalytics(); updateAnalyticsUI(); }
+      });
+    }
+
+    function setDeep(obj, pathArr, value) {
+      let cur = obj; for (let i=0;i<pathArr.length-1;i++) cur = cur[pathArr[i]];
+      cur[pathArr.at(-1)] = value;
+    }
+
+    // ---------------------- Completeness ----------------------
+    function updateCompleteness() {
+      const fields = [state.profile.firstName, state.profile.lastName, state.profile.email, state.profile.phone, state.profile.linkedin, state.profile.summary, state.skills];
+      const filled = fields.filter(Boolean).length;
+      const pct = Math.round((filled / fields.length) * 100);
+      $('#complete').textContent = pct + '%';
+    }
+
+    // ---------------------- Analytics UI ----------------------
+    let timerInterval = null; let chart;
+    function startTimer() {
+      const start = analytics.start || Date.now();
+      timerInterval = setInterval(() => {
+        const sec = Math.floor((Date.now() - start) / 1000);
+        $('#timeOnPage').textContent = sec + 's';
+      }, 1000);
+    }
+
+    function updateAnalyticsUI() {
+      $('#totalEdits').textContent = analytics.edits || 0;
+      $('#downloads').textContent = analytics.downloads || 0;
+      $('#toggleAnalytics').textContent = analytics.hidden ? 'Show' : 'Hide';
+      $('#analytics').style.display = analytics.hidden ? 'none' : 'block';
+
+      // Build chart data: edits per section
+      const counts = { profile: 0, experience: 0, education: 0, skills: 0 };
+      for (const ev of analytics.events) {
+        if (ev.type !== 'edit') continue;
+        const field = String(ev.field || '');
+        if (field.startsWith('experience')) counts.experience++;
+        else if (field.startsWith('education')) counts.education++;
+        else if (field === 'skills') counts.skills++;
+        else counts.profile++;
+      }
+      const data = {
+        labels: ['Profile', 'Experience', 'Education', 'Skills'],
+        datasets: [{ label: 'Edits', data: [counts.profile, counts.experience, counts.education, counts.skills] }]
+      };
+      const ctx = document.getElementById('chart');
+      if (chart) { chart.data = data; chart.update(); }
+      else {
+        chart = new Chart(ctx, { type: 'bar', data, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, precision: 0 } } } });
+      }
+    }
+
+    // ---------------------- Helpers ----------------------
+    function downloadFile(name, content) {
+      const blob = new Blob([content], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    function pickFile(accept=[]) {
+      return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = accept.join(',');
+        input.onchange = () => resolve(input.files[0]);
+        input.click();
+      });
+    }
+
+    function eventsToCSV(events) {
+      const header = ['time_iso','type','field','extra'];
+      const rows = events.map(e => [new Date(e.t).toISOString(), e.type, e.field || '', JSON.stringify(e)]);
+      return [header.join(','), ...rows.map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+    }
+
+    // Optional: send analytics beacons to your backend endpoint
+    // Replace with your URL to collect events server-side
+    const ANALYTICS_ENDPOINT = '';
+    function sendBeacon(ev) {
+      if (!ANALYTICS_ENDPOINT) return; // no-op
+      try { navigator.sendBeacon(ANALYTICS_ENDPOINT, JSON.stringify(ev)); } catch {}
+    }
+    // Mirror track() to sendBeacon as well
+    const _track = track;
+    track = function(type, data={}) { const ev = { t: Date.now(), type, ...data }; analytics.events.push(ev); saveAnalytics(); updateAnalyticsUI(); sendBeacon(ev); };
+
+    // ---------------------- Init ----------------------
+    function init() {
+      renderBuilder();
+      renderPreview();
+      bindInputs();
+      startTimer();
+      updateAnalyticsUI();
+    }
+
+    // Set initial values in preview header (title is displayed as part of summary/name in this design)
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
